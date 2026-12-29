@@ -323,6 +323,7 @@
     </div>
     <p class="map-hint" id="mapHint"></p>
     <div id="orderCtaWrap"></div>
+    <button class="big-btn green" id="lessonBtn">🌸&nbsp; Today's Lesson</button>
     <button class="big-btn purple" id="repeatBtnMap">🔁&nbsp; Listen &amp; Repeat</button>
     <button class="ghost-btn" id="resetBtn" style="display:none">Start again from the beginning</button>
     <p class="credit">Recitation: Mishary Rashid Alafasy</p>
@@ -373,6 +374,7 @@
       <button class="big-btn" id="repeatStopBtn">⏹&nbsp; Stop</button>
     </div>
     <p class="repeat-status" id="repeatStatus"></p>
+    <div id="lessonNextWrap"></div>
     <button class="ghost-btn" id="repeatBackBtn">← Rainbow map</button>
     <p class="credit">Recitation: Mishary Rashid Alafasy</p>
   </section>
@@ -387,7 +389,7 @@
         <div class="cert-name" id="certName"></div>
         <div class="cert-line">You learned</div>
         <div class="cert-surah ar" lang="ar" dir="rtl">سورة الفيل</div>
-        <div class="cert-line">Surah Al-Fil — all 5 ayahs!</div>
+        <div class="cert-line" id="certLine">Surah Al-Fil — all 5 ayahs!</div>
         <div class="cert-stars" id="certStars"></div>
         <div class="cert-line" id="certStarText"></div>
         <div class="cert-date" id="certDate"></div>
@@ -422,6 +424,16 @@ var AUDIO_SRC = [
   "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6192.mp3",
   "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6193.mp3"
 ]; /* ayahs 1-5 of Surah Al-Fil */
+/* Teacher lesson arrangement: ?upto=N unlocks ayahs 1..N only.
+   e.g. link?upto=4 = repeat 1-3, learn 4, ayah 5 locked for tomorrow.
+   No parameter = all 5 ayahs. */
+var UPTO = 5;
+try{
+  var uptoParam = parseInt(new URLSearchParams(window.location.search).get("upto"), 10);
+  if(uptoParam >= 1 && uptoParam <= 5) UPTO = uptoParam;
+}catch(e){}
+var balloonDoneCallback = null;
+var missingDoneCallback = null;
 var qariAudio = null;
 function playAyahAudio(i){
   var src = AUDIO_SRC[i];
@@ -461,7 +473,7 @@ function load(){
   }catch(e){}
 }
 function stars(){
-  var n = state.done.filter(Boolean).length * 2 + (state.orderDone ? 5 : 0);
+  var n = state.done.slice(0, UPTO).filter(Boolean).length * 2 + (state.orderDone ? 5 : 0);
   return n;
 }
 function refreshStars(){ document.getElementById("starNum").textContent = stars(); }
@@ -571,15 +583,15 @@ function softSound(){ tone(523, 0, 0.22, 0.10); tone(659, 0.12, 0.26, 0.10); }
 function fanfare(){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f, i*0.14, 0.4, 0.16); }); }
 
 /* ================= listen & repeat (takrar) ================= */
-var takrar = { audio:null, playing:false, paused:false, repeats:1, round:1, ayah:0 };
+var takrar = { audio:null, playing:false, paused:false, repeats:1, round:1, ayah:0, from:0, to:4, onDone:null };
 function takrarHighlight(){
   document.querySelectorAll("#repeatAyahs .repeat-ayah").forEach(function(el, i){
-    el.classList.toggle("playing", takrar.playing && i === takrar.ayah);
+    el.classList.toggle("playing", takrar.playing && (i + takrar.from) === takrar.ayah);
   });
   var st = $("repeatStatus");
   if(st){
     st.textContent = takrar.playing
-      ? "🔁 Round " + takrar.round + " of " + takrar.repeats + " · Ayah " + (takrar.ayah + 1) + " of 5" + (takrar.paused ? " · Paused ⏸" : "")
+      ? "🔁 Round " + takrar.round + " of " + takrar.repeats + " · Ayah " + (takrar.ayah + 1) + " of " + (takrar.to + 1) + (takrar.paused ? " · Paused ⏸" : "")
       : "";
   }
   var pb = $("repeatPlayBtn");
@@ -590,13 +602,14 @@ function takrarPlayAyah(){
   takrar.audio = new Audio(AUDIO_SRC[takrar.ayah]);
   takrar.audio.onended = function(){
     if(!takrar.playing || takrar.paused) return;
-    if(takrar.ayah < 4){ takrar.ayah++; takrarHighlight(); takrarPlayAyah(); }
-    else if(takrar.round < takrar.repeats){ takrar.round++; takrar.ayah = 0; takrarHighlight(); takrarPlayAyah(); }
+    if(takrar.ayah < takrar.to){ takrar.ayah++; takrarHighlight(); takrarPlayAyah(); }
+    else if(takrar.round < takrar.repeats){ takrar.round++; takrar.ayah = takrar.from; takrarHighlight(); takrarPlayAyah(); }
     else {
-      takrar.playing = false; takrar.paused = false; takrar.ayah = 0; takrar.round = 1;
+      takrar.playing = false; takrar.paused = false; takrar.ayah = takrar.from; takrar.round = 1;
       takrarHighlight();
-      setBubble("repeatBubble", "Mashallah, " + esc(state.name) + "! You repeated Surah Al-Fil. Tap Play to listen again! ★");
-      speakEn("Mashallah, " + state.name + "! You repeated Surah Al-Fil!");
+      setBubble("repeatBubble", "Mashallah, " + esc(state.name) + "! Beautiful repeating! ★");
+      speakEn("Mashallah, " + state.name + "! Beautiful repeating!");
+      if(takrar.onDone){ var cb = takrar.onDone; takrar.onDone = null; cb(); }
     }
   };
   takrar.audio.onerror = function(){
@@ -605,7 +618,7 @@ function takrarPlayAyah(){
   };
   var pr = takrar.audio.play();
   if(pr && pr.catch) pr.catch(function(){});
-  var card = document.querySelectorAll("#repeatAyahs .repeat-ayah")[takrar.ayah];
+  var card = document.querySelectorAll("#repeatAyahs .repeat-ayah")[takrar.ayah - takrar.from];
   if(card && card.scrollIntoView) card.scrollIntoView({block:"nearest", behavior:"smooth"});
 }
 function takrarToggle(){
@@ -622,29 +635,90 @@ function takrarToggle(){
     return;
   }
   stopSpeech();
-  takrar.playing = true; takrar.paused = false; takrar.round = 1; takrar.ayah = 0;
+  takrar.playing = true; takrar.paused = false; takrar.round = 1; takrar.ayah = takrar.from;
   setBubble("repeatBubble", "Listen and repeat with the qari, " + esc(state.name) + "! Say each ayah out loud. 🔁");
   takrarHighlight();
   takrarPlayAyah();
 }
 function stopTakrar(){
   if(takrar.audio){ try{ takrar.audio.pause(); }catch(e){} takrar.audio.onended = null; takrar.audio.onerror = null; }
-  takrar.playing = false; takrar.paused = false; takrar.round = 1; takrar.ayah = 0;
+  takrar.playing = false; takrar.paused = false; takrar.round = 1; takrar.ayah = takrar.from;
   takrarHighlight();
 }
-function renderRepeat(){
+function renderRepeatRange(from, to, repeats, onDone, bubbleHtml){
   showScreen("scr-repeat");
-  setBubble("repeatBubble", "Listen & Repeat, " + esc(state.name) + "! Choose 1×, 3× or 5×, then tap Play and say it with the qari. 🦋");
+  takrar.from = from; takrar.to = to; takrar.ayah = from; takrar.round = 1;
+  takrar.repeats = repeats || 1; takrar.onDone = onDone || null;
+  document.querySelectorAll("#repeatSeg .seg-btn").forEach(function(x){
+    x.classList.toggle("on", parseInt(x.getAttribute("data-repeats"),10) === takrar.repeats);
+  });
+  $("lessonNextWrap").innerHTML = "";
+  setBubble("repeatBubble", bubbleHtml || ("Listen & Repeat, " + esc(state.name) + "! Tap Play and say it with the qari. 🦋"));
   var wrap = $("repeatAyahs");
   wrap.innerHTML = "";
-  AYAHS.forEach(function(a, i){
+  for(var i = from; i <= to; i++){
     var d = document.createElement("div");
     d.className = "repeat-ayah";
     d.innerHTML = '<div class="num" style="background:' + STOP_COLORS[i] + '">' + (i + 1) + '</div>' +
-      '<div class="txt ar" lang="ar" dir="rtl">' + a + '</div>';
+      '<div class="txt ar" lang="ar" dir="rtl">' + AYAHS[i] + '</div>';
     wrap.appendChild(d);
-  });
+  }
   takrarHighlight();
+}
+function lessonNextButton(label, fn){
+  var wrap = $("lessonNextWrap");
+  wrap.innerHTML = "";
+  var b = document.createElement("button");
+  b.className = "big-btn green";
+  b.innerHTML = label;
+  b.addEventListener("click", function(){ popSound(); fn(); });
+  wrap.appendChild(b);
+  b.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function renderRepeat(){
+  renderRepeatRange(0, UPTO - 1, 1, null,
+    "Listen & Repeat, " + esc(state.name) + "! Choose 1×, 3× or 5×, then tap Play and say it with the qari. 🦋");
+}
+
+/* ================= today's lesson =================
+   Review = ayahs before the last unlocked one; New = last unlocked.
+   ?upto=4 -> Step 1 repeat 1-3, Step 2 learn 4, Step 3 join 1-4. */
+function startLesson(){
+  balloonDoneCallback = null; missingDoneCallback = null;
+  if(UPTO <= 1){ lessonNewAyah(); return; }
+  renderRepeatRange(0, UPTO - 2, 3, function(){
+    lessonNextButton("🎈&nbsp; Balloon game — ayahs 1–" + (UPTO - 1), function(){ lessonReviewBalloons(0); });
+  }, "Step 1, " + esc(state.name) + "! Repeat ayahs 1–" + (UPTO - 1) + " with the qari, 3 times. Say them out loud! 🔁");
+  speakEn("Step one, " + state.name + "! Repeat ayahs one to " + (UPTO - 1) + " with the qari, three times.");
+}
+function lessonReviewBalloons(i){
+  currentAyah = i;
+  showScreen("scr-ayah");
+  renderMiniStops();
+  balloonDoneCallback = function(){
+    if(i < UPTO - 2) lessonReviewBalloons(i + 1);
+    else lessonNewAyah();
+  };
+  renderBalloons();
+  setBubble("ayahBubble", "Step 1, " + esc(state.name) + "! Pop ayah " + (i + 1) + " balloons in order — from memory! 🎈");
+}
+function lessonNewAyah(){
+  var n = UPTO - 1;
+  missingDoneCallback = function(){
+    renderRepeatRange(n, n, 5, function(){
+      lessonNextButton("🌈&nbsp; Step 3 — join ayahs 1–" + UPTO, lessonJoin);
+    }, "Now repeat ayah " + UPTO + " with the qari, 5 times, " + esc(state.name) + "! 🔁");
+    speakEn("Now repeat ayah " + UPTO + " with the qari, five times, " + state.name + "!");
+  };
+  startAyah(n);
+  setBubble("ayahBubble", "Step 2 — new ayah " + UPTO + ", " + esc(state.name) + "! Listen, then say it with me. 👂");
+  speakEn("Step two. New ayah " + UPTO + ", " + state.name + "! Listen, then say it with me.");
+}
+function lessonJoin(){
+  renderRepeatRange(0, UPTO - 1, 3, function(){
+    lessonNextButton("🌈&nbsp; Order the Ayahs 1–" + UPTO, renderOrder);
+  }, "Step 3, " + esc(state.name) + "! Join ayahs 1–" + UPTO + " together, 3 times with the qari! 🌈");
+  speakEn("Step three, " + state.name + "! Join ayahs one to " + UPTO + " together, three times.");
 }
 
 /* ================= screens ================= */
@@ -657,7 +731,7 @@ function showScreen(id){
 }
 function setBubble(id, html){ $(id).innerHTML = html; }
 function nextStopIndex(){
-  for(var i = 0; i < 5; i++) if(!state.done[i]) return i;
+  for(var i = 0; i < UPTO; i++) if(!state.done[i]) return i;
   return -1;
 }
 
@@ -674,12 +748,20 @@ function renderMap(greet){
       b.style.left = STOP_POS[i].x + "%";
       b.style.top = STOP_POS[i].y + "%";
       b.style.background = STOP_COLORS[i];
-      var locked = i > 0 && !state.done[i - 1] && !state.done[i];
-      if(state.done[i]){ b.classList.add("done"); b.textContent = "★"; }
+      var tomorrow = i >= UPTO;
+      var locked = tomorrow || (i > 0 && !state.done[i - 1] && !state.done[i]);
+      if(state.done[i] && !tomorrow){ b.classList.add("done"); b.textContent = "★"; }
+      else if(tomorrow){ b.classList.add("locked"); b.textContent = "☁️"; b.style.fontSize = "22px"; }
       else if(locked){ b.classList.add("locked"); b.textContent = "🔒"; b.style.fontSize = "22px"; }
       else { b.textContent = String(i + 1); if(i === next) b.classList.add("next"); }
       b.setAttribute("aria-label", "Ayah " + (i + 1) + (state.done[i] ? ", done" : locked ? ", locked" : ""));
       b.addEventListener("click", function(){
+        if(tomorrow){
+          softSound();
+          setBubble("mapBubble", "We will learn ayah " + (i + 1) + " tomorrow, in sha Allah, " + esc(state.name) + "! ☁️");
+          speakEn("We will learn ayah " + (i + 1) + " tomorrow, in sha Allah, " + state.name + "!");
+          return;
+        }
         if(locked){
           softSound();
           setBubble("mapBubble", "First finish ayah " + i + ", " + esc(state.name) + ". You can do it! ★");
@@ -695,28 +777,29 @@ function renderMap(greet){
   var cta = $("orderCtaWrap");
   cta.innerHTML = "";
   if(next === -1 && !state.orderDone){
-    setBubble("mapBubble", "Mashallah, " + esc(state.name) + "! All 5 ayahs are done. One last game: put the ayahs in order on the rainbow! 🌈");
+    setBubble("mapBubble", "Mashallah, " + esc(state.name) + "! Ayahs 1–" + UPTO + " are done. One last game: put the ayahs in order on the rainbow! 🌈");
     $("mapHint").textContent = "";
     var btn = document.createElement("button");
     btn.className = "big-btn purple order-cta";
     btn.innerHTML = "🌈&nbsp; Order the Ayahs";
     btn.addEventListener("click", function(){ popSound(); renderOrder(); });
     cta.appendChild(btn);
-    if(greet) speakEn("Mashallah, " + state.name + "! All five ayahs are done. One last game: put the ayahs in order on the rainbow!");
+    if(greet) speakEn("Mashallah, " + state.name + "! Ayahs one to " + UPTO + " are done. One last game: put the ayahs in order on the rainbow!");
   } else if(state.orderDone){
-    setBubble("mapBubble", "You finished Surah Al-Fil, " + esc(state.name) + "! Mashallah! ★ Tap a star to play an ayah again.");
+    setBubble("mapBubble", "You finished ayahs 1–" + UPTO + " of Surah Al-Fil, " + esc(state.name) + "! Mashallah! ★ Tap a star to play an ayah again.");
     $("mapHint").textContent = "";
     var btn2 = document.createElement("button");
     btn2.className = "big-btn green order-cta";
     btn2.innerHTML = "★&nbsp; See my certificate";
     btn2.addEventListener("click", function(){ popSound(); renderCert(); });
     cta.appendChild(btn2);
-    if(greet) speakEn("You finished Surah Al-Fil, " + state.name + "! Mashallah!");
+    if(greet) speakEn("You finished ayahs one to " + UPTO + " of Surah Al-Fil, " + state.name + "! Mashallah!");
   } else {
     setBubble("mapBubble", "Assalamu alaikum, " + esc(state.name) + "! Follow me on the rainbow. Tap the glowing stop " + (next + 1) + "! 🦋");
-    $("mapHint").textContent = "🌈 Ayah " + (next + 1) + " of 5 — tap the glowing circle!";
+    $("mapHint").textContent = "🌈 Ayah " + (next + 1) + " of " + UPTO + " — tap the glowing circle!";
     if(greet) speakEn("Assalamu alaikum, " + state.name + "! I am your butterfly friend. Follow me on the rainbow, and tap the glowing stop " + (next + 1) + "!");
   }
+  $("lessonBtn").innerHTML = "🌸&nbsp; Today's Lesson · Ayahs 1–" + UPTO;
   $("resetBtn").style.display = (state.done.some(Boolean) || state.orderDone) ? "block" : "none";
 }
 
@@ -728,8 +811,9 @@ function renderMiniStops(){
     var d = document.createElement("div");
     d.className = "mini-stop";
     d.style.background = STOP_COLORS[i];
-    var locked = i > 0 && !state.done[i - 1] && !state.done[i];
-    if(state.done[i]){ d.classList.add("done"); d.textContent = "★"; }
+    var locked = i >= UPTO || (i > 0 && !state.done[i - 1] && !state.done[i]);
+    if(state.done[i] && i < UPTO){ d.classList.add("done"); d.textContent = "★"; }
+    else if(i >= UPTO){ d.classList.add("locked"); d.textContent = "☁️"; }
     else if(locked){ d.classList.add("locked"); d.textContent = String(i + 1); }
     else d.textContent = String(i + 1);
     if(i === currentAyah) d.style.outline = "4px solid var(--gold)";
@@ -746,7 +830,9 @@ function setPills(phase){
   });
 }
 function startAyah(i){
+  if(i >= UPTO) i = UPTO - 1;
   currentAyah = i;
+  $("repeatBtnAyah").innerHTML = UPTO < 5 ? "🔁 Listen &amp; Repeat ayahs 1–" + UPTO : "🔁 Listen &amp; Repeat the whole surah";
   showScreen("scr-ayah");
   renderMiniStops();
   renderListen();
@@ -866,7 +952,8 @@ function renderBalloons(){
           setBubble("ayahBubble", "Mashallah, " + esc(state.name) + "! You built the whole ayah! ★★★");
           fanfare();
           speakEn("Mashallah, " + state.name + "! You built the whole ayah!");
-          later(renderMissing, 2100);
+          if(balloonDoneCallback){ var bcb = balloonDoneCallback; balloonDoneCallback = null; later(bcb, 2100); }
+          else later(renderMissing, 2100);
         } else {
           setBubble("ayahBubble", "Mashallah, " + esc(state.name) + "! ★ Which word is next?");
           speakEn("Mashallah, " + state.name + "!");
@@ -910,7 +997,7 @@ function renderMissing(){
   var field = $("missingField");
   var pool = [];
   WORDS.forEach(function(ws, ai){
-    ws.forEach(function(w){ if(ai !== currentAyah && pool.indexOf(w) === -1) pool.push(w); });
+    ws.forEach(function(w){ if(ai !== currentAyah && ai < UPTO && pool.indexOf(w) === -1) pool.push(w); });
   });
   var distractors = shuffle(pool).slice(0, 2);
   var options = shuffle([words[miss]].concat(distractors));
@@ -939,7 +1026,11 @@ function renderMissing(){
         var body = $("phaseBody");
         var btn = document.createElement("button");
         btn.className = "big-btn green";
-        if(next === -1){
+        if(missingDoneCallback){
+          var mcb = missingDoneCallback; missingDoneCallback = null;
+          btn.innerHTML = "🔁&nbsp; Repeat ayah " + UPTO + " · 5×";
+          btn.addEventListener("click", function(){ popSound(); mcb(); });
+        } else if(next === -1){
           btn.innerHTML = "🌈&nbsp; Last game: Order the Ayahs";
           btn.addEventListener("click", function(){ popSound(); renderOrder(); });
         } else if(!wasDone && currentAyah + 1 === next){
@@ -971,11 +1062,11 @@ function renderMissing(){
 function renderOrder(){
   showScreen("scr-order");
   var need = 0, wrongStreak = 0;
-  setBubble("orderBubble", "Last game, " + esc(state.name) + "! Tap the ayahs in order, 1 to 5, along the rainbow! 🌈");
-  speakEn("Last game, " + state.name + "! Tap the ayahs in order, one to five, along the rainbow!");
+  setBubble("orderBubble", "Last game, " + esc(state.name) + "! Tap the ayahs in order, 1 to " + UPTO + ", along the rainbow! 🌈");
+  speakEn("Last game, " + state.name + "! Tap the ayahs in order, one to " + UPTO + ", along the rainbow!");
   var slots = $("orderSlots");
   slots.innerHTML = "";
-  for(var i = 0; i < 5; i++){
+  for(var i = 0; i < UPTO; i++){
     var s = document.createElement("div");
     s.className = "order-slot";
     s.setAttribute("data-oslot", i);
@@ -985,7 +1076,7 @@ function renderOrder(){
   }
   var cards = $("orderCards");
   cards.innerHTML = "";
-  var orderIdx = shuffle([0,1,2,3,4]);
+  var orderIdx = shuffle(Array.from({length:UPTO}, function(_,k){ return k; }));
   if(orderIdx.every(function(v, i){ return v === i; })){ orderIdx.reverse(); }
   var cardByAyah = {};
   orderIdx.forEach(function(ai){
@@ -1005,12 +1096,12 @@ function renderOrder(){
           slot.querySelector(".txt").textContent = AYAHS[ai];
         }
         need++; wrongStreak = 0;
-        if(need >= 5){
+        if(need >= UPTO){
           state.orderDone = true;
           save(); refreshStars();
-          setBubble("orderBubble", "Mashallah, " + esc(state.name) + "! The whole Surah Al-Fil, in order! ★★★★★");
+          setBubble("orderBubble", "Mashallah, " + esc(state.name) + "! Ayahs 1–" + UPTO + ", in order! ★★★★★");
           fanfare();
-          speakEn("Mashallah, " + state.name + "! The whole Surah Al-Fil, in order!");
+          speakEn("Mashallah, " + state.name + "! Ayahs one to " + UPTO + ", in order!");
           later(renderCert, 2400);
         } else {
           setBubble("orderBubble", "Mashallah, " + esc(state.name) + "! ★ Now ayah " + (need + 1) + "…");
@@ -1040,7 +1131,8 @@ function renderCert(){
   $("certName").textContent = state.name;
   var n = stars();
   var starStr = "";
-  for(var i = 0; i < 15; i++) starStr += i < n ? "★" : "☆";
+  for(var i = 0; i < UPTO * 2 + 5; i++) starStr += i < n ? "★" : "☆";
+  $("certLine").textContent = UPTO < 5 ? "Surah Al-Fil — ayahs 1–" + UPTO + " completed!" : "Surah Al-Fil — all 5 ayahs!";
   $("certStars").textContent = starStr;
   $("certStarText").textContent = n + " stars earned!";
   try{
@@ -1048,7 +1140,7 @@ function renderCert(){
       { day:"numeric", month:"long", year:"numeric" });
   }catch(e){ $("certDate").textContent = ""; }
   var msg = "Assalamu alaikum! I am " + state.name +
-    ". I completed Surah Al-Fil (سورة الفيل) in the butterfly rainbow game and earned " +
+    ". I completed ayahs 1–" + UPTO + " of Surah Al-Fil (سورة الفيل) in the butterfly rainbow game and earned " +
     n + " stars! ★";
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(msg);
   /* release the star balloons */
@@ -1068,7 +1160,7 @@ function renderCert(){
     stage.appendChild(rb);
   }
   fanfare();
-  speakEn("Mashallah, " + state.name + "! You learned Surah Al-Fil! I am so proud of you!");
+  speakEn("Mashallah, " + state.name + "! You learned ayahs one to " + UPTO + " of Surah Al-Fil! I am so proud of you!");
 }
 
 /* ================= wiring ================= */
@@ -1112,6 +1204,7 @@ $("playAgainBtn").addEventListener("click", function(){
   save(); popSound();
   renderMap(true);
 });
+$("lessonBtn").addEventListener("click", function(){ popSound(); startLesson(); });
 $("repeatBtnMap").addEventListener("click", function(){ popSound(); renderRepeat(); });
 $("repeatBtnAyah").addEventListener("click", function(){ popSound(); renderRepeat(); });
 $("repeatBackBtn").addEventListener("click", function(){ popSound(); renderMap(false); });
