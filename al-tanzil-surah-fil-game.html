@@ -228,6 +228,23 @@
   .mini-stop.locked{background:#e3b7cc !important;opacity:.7}
   .mini-stop.done{background:linear-gradient(135deg,#ffd166,#ffb703) !important;color:#7c4a00}
 
+  /* ---------- listen & repeat (takrar) ---------- */
+  .repeat-ayahs{display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
+  .repeat-ayah{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:24px;
+    box-shadow:var(--shadow);padding:14px 16px;border:3px solid transparent;transition:all .3s ease}
+  .repeat-ayah .num{flex:0 0 auto;width:44px;height:44px;border-radius:50%;color:#fff;font-weight:900;font-size:20px;
+    display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 5px 12px rgba(59,42,93,.3)}
+  .repeat-ayah .txt{direction:rtl;flex:1;text-align:right;font-size:clamp(24px,6.8vw,33px);font-weight:700;line-height:1.85}
+  .repeat-ayah.playing{background:linear-gradient(135deg,#ffd6e8,#ffb3d1);border-color:var(--gold);
+    transform:scale(1.03);box-shadow:0 0 0 4px rgba(255,183,3,.45),var(--shadow)}
+  .repeat-ayah.playing .txt{color:#7a1f47}
+  .seg-row{display:flex;gap:10px;justify-content:center;margin:16px 0 2px}
+  .seg-btn{flex:1;min-height:60px;border-radius:999px;background:var(--card);color:var(--ink);
+    font-size:21px;font-weight:900;box-shadow:var(--shadow);border:3px solid transparent}
+  .seg-btn.on{background:linear-gradient(135deg,#e75480,#ff8fb8);color:#fff;border-color:#fff}
+  .repeat-status{text-align:center;font-size:18px;font-weight:800;color:var(--ink-soft);margin-top:12px;min-height:26px}
+  .credit{text-align:center;font-size:14px;font-weight:700;color:var(--ink-soft);margin-top:18px;opacity:.85}
+
   @media (prefers-reduced-motion: reduce){
     .cloud,.twinkle,.butterfly,.balloon-btn,.stop.next,.cert .fly,.release-balloon{animation:none !important}
     .butterfly .wing-l,.butterfly .wing-r{animation:none !important}
@@ -305,7 +322,9 @@
     </div>
     <p class="map-hint" id="mapHint"></p>
     <div id="orderCtaWrap"></div>
+    <button class="big-btn purple" id="repeatBtnMap">🔁&nbsp; Listen &amp; Repeat</button>
     <button class="ghost-btn" id="resetBtn" style="display:none">Start again from the beginning</button>
+    <p class="credit">Recitation: Mishary Rashid Alafasy</p>
   </section>
 
   <!-- ============ AYAH STAGE ============ -->
@@ -321,6 +340,7 @@
       <span class="pill" data-phase="missing">★ 3 · Missing Word</span>
     </div>
     <div id="phaseBody"></div>
+    <button class="ghost-btn" id="repeatBtnAyah">🔁 Listen &amp; Repeat the whole surah</button>
     <button class="ghost-btn" id="backToMapBtn">← Rainbow map</button>
   </section>
 
@@ -333,6 +353,27 @@
     <div class="order-slots" id="orderSlots"></div>
     <div class="order-cards" id="orderCards"></div>
     <button class="ghost-btn" id="orderBackBtn">← Rainbow map</button>
+  </section>
+
+  <!-- ============ LISTEN & REPEAT (TAKRAR) ============ -->
+  <section class="screen" id="scr-repeat">
+    <div class="guide">
+      <div class="butterfly" data-butterfly="84"></div>
+      <div class="bubble" id="repeatBubble"></div>
+    </div>
+    <div class="repeat-ayahs" id="repeatAyahs"></div>
+    <div class="seg-row" id="repeatSeg" role="group" aria-label="How many times to repeat">
+      <button class="seg-btn on" data-repeats="1">1×</button>
+      <button class="seg-btn" data-repeats="3">3×</button>
+      <button class="seg-btn" data-repeats="5">5×</button>
+    </div>
+    <div class="row-btns">
+      <button class="big-btn green" id="repeatPlayBtn">▶&nbsp; Play</button>
+      <button class="big-btn" id="repeatStopBtn">⏹&nbsp; Stop</button>
+    </div>
+    <p class="repeat-status" id="repeatStatus"></p>
+    <button class="ghost-btn" id="repeatBackBtn">← Rainbow map</button>
+    <p class="credit">Recitation: Mishary Rashid Alafasy</p>
   </section>
 
   <!-- ============ CERTIFICATE ============ -->
@@ -368,11 +409,18 @@ var AYAHS = [
   "فَجَعَلَهُمْ كَعَصْفٍ مَّأْكُولٍ"
 ];
 var WORDS = AYAHS.map(function(a){ return a.split(" "); });
-/* ===== QARI AUDIO (drop-in) =====
-   Ali will provide a qari voice sample. To use recorded recitation,
-   put each ayah audio file URL/path below (mp3/ogg/wav, or data URI).
-   Empty string = fall back to device speechSynthesis (current behaviour). */
-var AUDIO_SRC = ["", "", "", "", ""]; /* ayahs 1-5 of Surah Al-Fil */
+/* ===== QARI AUDIO =====
+   Recitation: Mishary Rashid Alafasy (Islamic Network CDN, ar.alafasy).
+   Surah Al-Fil ayahs 1-5 = global ayah numbers 6189-6193.
+   Note: ayah 1 audio begins with Bismillah. Empty string would fall
+   back to device speechSynthesis. Audio needs an internet connection. */
+var AUDIO_SRC = [
+  "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6189.mp3",
+  "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6190.mp3",
+  "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6191.mp3",
+  "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6192.mp3",
+  "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6193.mp3"
+]; /* ayahs 1-5 of Surah Al-Fil */
 var qariAudio = null;
 function playAyahAudio(i){
   var src = AUDIO_SRC[i];
@@ -521,9 +569,86 @@ function popSound(){ tone(880, 0, 0.16, 0.18); tone(1318, 0.07, 0.22, 0.16); }
 function softSound(){ tone(523, 0, 0.22, 0.10); tone(659, 0.12, 0.26, 0.10); }
 function fanfare(){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f, i*0.14, 0.4, 0.16); }); }
 
+/* ================= listen & repeat (takrar) ================= */
+var takrar = { audio:null, playing:false, paused:false, repeats:1, round:1, ayah:0 };
+function takrarHighlight(){
+  document.querySelectorAll("#repeatAyahs .repeat-ayah").forEach(function(el, i){
+    el.classList.toggle("playing", takrar.playing && i === takrar.ayah);
+  });
+  var st = $("repeatStatus");
+  if(st){
+    st.textContent = takrar.playing
+      ? "🔁 Round " + takrar.round + " of " + takrar.repeats + " · Ayah " + (takrar.ayah + 1) + " of 5" + (takrar.paused ? " · Paused ⏸" : "")
+      : "";
+  }
+  var pb = $("repeatPlayBtn");
+  if(pb) pb.innerHTML = takrar.playing && !takrar.paused ? "⏸&nbsp; Pause" : "▶&nbsp; " + (takrar.paused ? "Resume" : "Play");
+}
+function takrarPlayAyah(){
+  if(takrar.audio){ try{ takrar.audio.pause(); }catch(e){} }
+  takrar.audio = new Audio(AUDIO_SRC[takrar.ayah]);
+  takrar.audio.onended = function(){
+    if(!takrar.playing || takrar.paused) return;
+    if(takrar.ayah < 4){ takrar.ayah++; takrarHighlight(); takrarPlayAyah(); }
+    else if(takrar.round < takrar.repeats){ takrar.round++; takrar.ayah = 0; takrarHighlight(); takrarPlayAyah(); }
+    else {
+      takrar.playing = false; takrar.paused = false; takrar.ayah = 0; takrar.round = 1;
+      takrarHighlight();
+      setBubble("repeatBubble", "Mashallah, " + esc(state.name) + "! You repeated Surah Al-Fil. Tap Play to listen again! ★");
+      speakEn("Mashallah, " + state.name + "! You repeated Surah Al-Fil!");
+    }
+  };
+  takrar.audio.onerror = function(){
+    takrar.playing = false; takrar.paused = false; takrarHighlight();
+    setBubble("repeatBubble", "The qari's voice could not load. Please check the internet and tap Play again. 🦋");
+  };
+  var pr = takrar.audio.play();
+  if(pr && pr.catch) pr.catch(function(){});
+  var card = document.querySelectorAll("#repeatAyahs .repeat-ayah")[takrar.ayah];
+  if(card && card.scrollIntoView) card.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+function takrarToggle(){
+  if(takrar.playing && !takrar.paused){
+    takrar.paused = true;
+    if(takrar.audio) takrar.audio.pause();
+    takrarHighlight();
+    return;
+  }
+  if(takrar.playing && takrar.paused){
+    takrar.paused = false;
+    if(takrar.audio){ var pr = takrar.audio.play(); if(pr && pr.catch) pr.catch(function(){}); }
+    takrarHighlight();
+    return;
+  }
+  stopSpeech();
+  takrar.playing = true; takrar.paused = false; takrar.round = 1; takrar.ayah = 0;
+  setBubble("repeatBubble", "Listen and repeat with the qari, " + esc(state.name) + "! Say each ayah out loud. 🔁");
+  takrarHighlight();
+  takrarPlayAyah();
+}
+function stopTakrar(){
+  if(takrar.audio){ try{ takrar.audio.pause(); }catch(e){} takrar.audio.onended = null; takrar.audio.onerror = null; }
+  takrar.playing = false; takrar.paused = false; takrar.round = 1; takrar.ayah = 0;
+  takrarHighlight();
+}
+function renderRepeat(){
+  showScreen("scr-repeat");
+  setBubble("repeatBubble", "Listen & Repeat, " + esc(state.name) + "! Choose 1×, 3× or 5×, then tap Play and say it with the qari. 🦋");
+  var wrap = $("repeatAyahs");
+  wrap.innerHTML = "";
+  AYAHS.forEach(function(a, i){
+    var d = document.createElement("div");
+    d.className = "repeat-ayah";
+    d.innerHTML = '<div class="num" style="background:' + STOP_COLORS[i] + '">' + (i + 1) + '</div>' +
+      '<div class="txt ar" lang="ar" dir="rtl">' + a + '</div>';
+    wrap.appendChild(d);
+  });
+  takrarHighlight();
+}
+
 /* ================= screens ================= */
 function showScreen(id){
-  clearTimers(); stopSpeech();
+  clearTimers(); stopSpeech(); stopTakrar();
   document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
   $(id).classList.add("active");
   window.scrollTo(0, 0);
@@ -985,6 +1110,23 @@ $("playAgainBtn").addEventListener("click", function(){
   state.orderDone = false;
   save(); popSound();
   renderMap(true);
+});
+$("repeatBtnMap").addEventListener("click", function(){ popSound(); renderRepeat(); });
+$("repeatBtnAyah").addEventListener("click", function(){ popSound(); renderRepeat(); });
+$("repeatBackBtn").addEventListener("click", function(){ popSound(); renderMap(false); });
+$("repeatPlayBtn").addEventListener("click", function(){ takrarToggle(); });
+$("repeatStopBtn").addEventListener("click", function(){
+  stopTakrar();
+  setBubble("repeatBubble", "Stopped. Tap Play whenever you are ready, " + esc(state.name) + "! 🦋");
+});
+document.querySelectorAll("#repeatSeg .seg-btn").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll("#repeatSeg .seg-btn").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    takrar.repeats = parseInt(b.getAttribute("data-repeats"), 10) || 1;
+    popSound();
+    if(takrar.playing) takrarHighlight();
+  });
 });
 $("resetBtn").addEventListener("click", function(){
   state.done = [false,false,false,false,false];
