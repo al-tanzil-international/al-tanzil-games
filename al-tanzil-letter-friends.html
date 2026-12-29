@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Al Tanzil International — Letter Friends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Baloo 2", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+    color: #21304a;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #7ed6ff 0%, #b8ecff 42%, #d9f7c9 78%, #a8e063 100%);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .arabic { font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif; }
+
+  /* scenery */
+  .sun {
+    position: fixed; top: 22px; right: 22px; width: 74px; height: 74px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #fff3b0, #ffd60a 70%);
+    box-shadow: 0 0 0 12px rgba(255,214,10,.25), 0 0 44px rgba(255,214,10,.65);
+    z-index: 0; animation: sunpulse 4s ease-in-out infinite;
+  }
+  @keyframes sunpulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+  .cloud {
+    position: fixed; z-index: 0; background: #fff; border-radius: 999px; opacity: .92;
+    width: 120px; height: 38px; animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after { content:""; position:absolute; background:#fff; border-radius:50%; }
+  .cloud::before { width:56px; height:56px; top:-28px; left:16px; }
+  .cloud::after { width:40px; height:40px; top:-18px; right:14px; }
+  .c1 { top: 54px; left: -140px; animation-duration: 55s; }
+  .c2 { top: 128px; left: -160px; transform: scale(.7); animation-duration: 75s; animation-delay: -30s; }
+  .c3 { top: 26px; left: -150px; transform: scale(.55); animation-duration: 65s; animation-delay: -48s; }
+  @keyframes drift { from { translate: 0 0; } to { translate: calc(100vw + 320px) 0; } }
+  .hill { position: fixed; z-index: 0; border-radius: 50%; pointer-events: none; }
+  .h1 { width: 130vw; height: 34vh; left: -45vw; bottom: -20vh; background: #7ed957; }
+  .h2 { width: 120vw; height: 30vh; right: -50vw; bottom: -19vh; background: #56c93f; }
+
+  main { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; padding: 18px 18px 40px; }
+  .screen { display: none; min-height: calc(100dvh - 58px); flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .screen.active { display: flex; }
+
+  .brand { font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #0b6e4f; margin: 0 0 4px; }
+  h1 { font-size: clamp(38px, 11vw, 58px); line-height: 1.05; margin: 0 0 6px; color: #123a6d; text-shadow: 0 3px 0 #fff; }
+  h1 .pop { color: #e63946; }
+  .tagline { font-size: clamp(17px, 4.6vw, 21px); font-weight: 700; color: #2b5d8a; margin: 0 0 18px; }
+
+  .welcome-letters { display: flex; gap: 10px; margin-bottom: 22px; }
+  .mini-friend {
+    width: 72px; height: 86px; border-radius: 36px 36px 30px 30px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #fff; box-shadow: 0 8px 0 rgba(0,0,0,.14);
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  .mini-friend .eyes { display:flex; gap:8px; margin-bottom:2px; }
+  .mini-friend .eye { width:11px; height:14px; background:#fff; border-radius:50%; position:relative; animation: blink 3.4s infinite; }
+  .mini-friend .eye::after { content:""; position:absolute; width:5px; height:6px; background:#21304a; border-radius:50%; left:3px; top:5px; }
+  .mini-friend .eye::before { display: none; }
+  .mini-friend .glyph { font-size: 40px; line-height: 1.15; font-weight: 700; }
+  .mini-friend:nth-child(2){ animation-delay:.35s } .mini-friend:nth-child(3){ animation-delay:.7s } .mini-friend:nth-child(4){ animation-delay:1.05s }
+
+  label.name-label { font-size: 20px; font-weight: 800; color: #123a6d; margin-bottom: 8px; }
+  input#childName {
+    width: min(92vw, 420px); font: inherit; font-size: 28px; font-weight: 800; text-align: center;
+    padding: 16px 20px; border: 4px solid #ffd60a; border-radius: 999px; background: #fff; color: #123a6d;
+    outline: none; box-shadow: 0 8px 0 rgba(0,0,0,.12); margin-bottom: 18px;
+  }
+  input#childName:focus { border-color: #ff8fab; }
+  input#childName::placeholder { color: #9db8d2; }
+
+  .big-btn {
+    font: inherit; font-size: clamp(24px, 6.5vw, 30px); font-weight: 800; color: #fff; cursor: pointer;
+    border: none; border-radius: 999px; padding: 18px 46px; min-height: 72px;
+    background: linear-gradient(180deg, #ff8fab, #e63946); box-shadow: 0 9px 0 #a4133c, 0 16px 26px rgba(0,0,0,.18);
+    transition: transform .08s, box-shadow .08s; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; justify-content: center;
+  }
+  .big-btn:active { transform: translateY(6px); box-shadow: 0 3px 0 #a4133c; }
+  .big-btn.green { background: linear-gradient(180deg, #52d273, #1d9e57); box-shadow: 0 9px 0 #0b6e4f, 0 16px 26px rgba(0,0,0,.18); }
+  .big-btn.green:active { box-shadow: 0 3px 0 #0b6e4f; }
+  .big-btn.blue { background: linear-gradient(180deg, #4cc9f0, #4361ee); box-shadow: 0 9px 0 #2b2d8f, 0 16px 26px rgba(0,0,0,.18); }
+  .big-btn.blue:active { box-shadow: 0 3px 0 #2b2d8f; }
+  .text-btn {
+    font: inherit; font-size: 18px; font-weight: 800; color: #2b5d8a; background: rgba(255,255,255,.75);
+    border: none; border-radius: 999px; padding: 12px 26px; min-height: 52px; cursor: pointer; margin-top: 16px;
+  }
+  .saved-note { font-size: 18px; font-weight: 800; color: #0b6e4f; background: rgba(255,255,255,.85); border-radius: 999px; padding: 8px 20px; margin-bottom: 14px; display: none; }
+
+  /* progress */
+  #topbar { display: none; align-items: center; gap: 12px; margin-bottom: 6px; }
+  #topbar.active { display: flex; }
+  .star-pill { font-size: 21px; font-weight: 800; background: #fff; border-radius: 999px; padding: 6px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.12); white-space: nowrap; }
+  .star-pill .st { color: #ffb703; }
+  .progress-track { flex: 1; height: 20px; background: rgba(255,255,255,.75); border-radius: 999px; overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,.15); }
+  .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ffd60a, #ff8fab, #e63946); transition: width .6s ease; }
+  .progress-num { font-size: 18px; font-weight: 800; color: #123a6d; background: rgba(255,255,255,.8); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+
+  /* character */
+  .friend-wrap { position: relative; margin: 8px 0 4px; }
+  .friend {
+    width: min(66vw, 262px); height: min(86vw, 348px); border-radius: 46% 46% 42% 42% / 40% 40% 36% 36%;
+    display: flex; flex-direction: column; align-items: center; padding-top: 30px; color: #fff; position: relative;
+    box-shadow: 0 14px 0 rgba(0,0,0,.14), inset 0 -18px 0 rgba(0,0,0,.10);
+    animation: bob 2.4s ease-in-out infinite; transition: background .4s;
+  }
+  @keyframes bob { 0%,100%{ transform: translateY(0) rotate(-1deg);} 50%{ transform: translateY(-14px) rotate(1deg);} }
+  .friend.hiding { animation: hideaway .9s ease-in forwards; }
+  @keyframes hideaway { 40%{ transform: scale(1.06) rotate(6deg);} 100%{ transform: scale(0) rotate(160deg); opacity: 0; } }
+  .friend .arm { position: absolute; top: 42%; width: 54px; height: 20px; border-radius: 999px; background: inherit; filter: brightness(.92); }
+  .friend .arm.left { left: -38px; transform: rotate(28deg); transform-origin: right center; animation: wave 1.6s ease-in-out infinite; }
+  .friend .arm.right { right: -38px; transform: rotate(-28deg); transform-origin: left center; animation: wave2 1.6s ease-in-out infinite; }
+  @keyframes wave { 0%,100%{transform:rotate(28deg)} 50%{transform:rotate(52deg)} }
+  @keyframes wave2 { 0%,100%{transform:rotate(-28deg)} 50%{transform:rotate(-52deg)} }
+  .face { display: flex; flex-direction: column; align-items: center; }
+  .eyes { display: flex; gap: 26px; }
+  .eye { width: 34px; height: 42px; background: #fff; border-radius: 50%; position: relative; animation: blink 3.6s infinite; transform-origin: center; }
+  .eye::after { content:""; position:absolute; width:15px; height:18px; background:#21304a; border-radius:50%; left:10px; top:14px; }
+  .eye::before { content:""; position:absolute; width:5px; height:5px; background:#fff; border-radius:50%; left:14px; top:16px; z-index:1; }
+  @keyframes blink { 0%,92%,100%{ transform: scaleY(1);} 95%{ transform: scaleY(.08);} }
+  .cheeks { display:flex; gap: 74px; margin-top: -8px; }
+  .cheek { width: 26px; height: 15px; border-radius: 50%; background: rgba(255,120,150,.75); }
+  .smile { width: 54px; height: 28px; border: 6px solid #21304a; border-top: none; border-left-color: transparent; border-right-color: transparent; border-radius: 0 0 60px 60px; margin-top: -16px; }
+  .friend .glyph { font-size: clamp(110px, 34vw, 150px); line-height: 1.25; font-weight: 700; text-shadow: 0 5px 0 rgba(0,0,0,.16); margin-top: 2px; }
+  .friend-name { font-size: clamp(30px, 8vw, 40px); font-weight: 800; color: #123a6d; text-shadow: 0 2px 0 #fff; margin: 10px 0 2px; }
+  .bubble {
+    background: #fff; border-radius: 26px; padding: 16px 22px; font-size: clamp(18px, 5vw, 22px); font-weight: 700;
+    color: #2b3a55; max-width: 520px; box-shadow: 0 8px 0 rgba(0,0,0,.10); position: relative; margin: 10px 0 20px; line-height: 1.35;
+  }
+  .bubble::before { content:""; position:absolute; top:-13px; left:50%; transform:translateX(-50%); border:14px solid transparent; border-bottom-color:#fff; border-top:none; }
+  .row-btns { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .speak-btn {
+    width: 72px; height: 72px; border-radius: 50%; border: none; cursor: pointer; background: #ffd60a;
+    box-shadow: 0 7px 0 #d9a400; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  .speak-btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #d9a400; }
+  .speak-btn svg { width: 36px; height: 36px; fill: #7a5800; }
+  .speak-btn.speaking { animation: pulse .7s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+
+  /* hide & seek grid */
+  .find-title { font-size: clamp(30px, 8.5vw, 44px); font-weight: 800; color: #123a6d; text-shadow: 0 3px 0 #fff; margin: 6px 0 4px; }
+  .find-title .target-name { color: #e63946; }
+  .tiles { display: grid; gap: 14px; width: 100%; margin: 16px 0 10px; }
+  .tiles.n6 { grid-template-columns: repeat(3, 1fr); }
+  .tiles.n9 { grid-template-columns: repeat(3, 1fr); }
+  .tiles.n12 { grid-template-columns: repeat(3, 1fr); }
+  @media (min-width: 560px) { .tiles.n12 { grid-template-columns: repeat(4, 1fr); } }
+  .tile {
+    font-family: "Noto Naskh Arabic", "Amiri", serif; font-weight: 700; color: #21304a; cursor: pointer;
+    border: 4px solid rgba(255,255,255,.9); border-radius: 28px; min-height: 104px; font-size: 62px; line-height: 1.3;
+    box-shadow: 0 8px 0 rgba(0,0,0,.14); transition: transform .1s; padding: 6px 2px 12px;
+  }
+  .tiles.n12 .tile { min-height: 92px; font-size: 54px; }
+  .tile:active { transform: scale(.94); }
+  .tile.wrong { opacity: .32; animation: wiggle .45s ease; pointer-events: none; }
+  .tile.correct { background: #52d273 !important; color: #fff; border-color: #fff; animation: celebrate .7s ease; }
+  @keyframes wiggle { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px) rotate(-3deg)} 75%{transform:translateX(8px) rotate(3deg)} }
+  @keyframes celebrate { 0%{transform:scale(1)} 40%{transform:scale(1.22) rotate(-4deg)} 70%{transform:scale(1.12) rotate(3deg)} 100%{transform:scale(1.15)} }
+  .hint-line { font-size: 19px; font-weight: 800; color: #0b6e4f; min-height: 30px; margin: 4px 0 0; }
+
+  /* star burst + praise */
+  #burst { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .burst-star { position: absolute; color: #ffb703; text-shadow: 0 2px 0 rgba(0,0,0,.15); animation: fly 1.5s ease-out forwards; }
+  @keyframes fly { 0%{ transform: translate(0,0) scale(.4) rotate(0deg); opacity:1;} 100%{ transform: translate(var(--dx), var(--dy)) scale(1.5) rotate(260deg); opacity:0;} }
+  #praise {
+    position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; pointer-events: none;
+    font-size: clamp(36px, 10.5vw, 72px); font-weight: 800; color: #e63946; text-shadow: 0 4px 0 #fff, 0 8px 22px rgba(0,0,0,.2);
+    text-align: center; padding: 20px;
+  }
+  #praise.show { display: flex; animation: praisein .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes praisein { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(-2deg); opacity: 1; } }
+
+  /* end */
+  .trophy { font-size: 110px; line-height: 1; color: #ffb703; text-shadow: 0 6px 0 rgba(0,0,0,.12); animation: bob 2s ease-in-out infinite; }
+  .end-stars { font-size: clamp(30px, 9vw, 44px); font-weight: 800; color: #123a6d; margin: 8px 0 2px; }
+  .end-sub { font-size: 20px; font-weight: 700; color: #2b5d8a; margin: 0 0 24px; }
+  .star-row { font-size: 26px; letter-spacing: 3px; color: #ffb703; max-width: 480px; line-height: 1.5; margin-bottom: 22px; word-break: break-all; }
+  .star-row .dim { color: rgba(255,255,255,.75); }
+  .wa-btn { background: linear-gradient(180deg, #3ee08a, #1ebe5d); box-shadow: 0 9px 0 #128c4a, 0 16px 26px rgba(0,0,0,.18); }
+  .wa-btn:active { box-shadow: 0 3px 0 #128c4a; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .friend, .mini-friend, .cloud, .sun, .trophy, .eye, .mini-friend .eye, .friend .arm { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sun" aria-hidden="true"></div>
+<div class="cloud c1" aria-hidden="true"></div>
+<div class="cloud c2" aria-hidden="true"></div>
+<div class="cloud c3" aria-hidden="true"></div>
+<div class="hill h1" aria-hidden="true"></div>
+<div class="hill h2" aria-hidden="true"></div>
+
+<main>
+  <div id="topbar" aria-hidden="true">
+    <div class="star-pill"><span class="st">★</span> <span id="starCount">0</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-num" id="progressNum">1 / 30</div>
+  </div>
+
+  <!-- WELCOME -->
+  <section class="screen active" id="screen-welcome">
+    <p class="brand">Al Tanzil International</p>
+    <h1>Letter <span class="pop">Friends</span></h1>
+    <p class="tagline">Meet the letters! They talk, hide, and play with you.</p>
+    <div class="welcome-letters" aria-hidden="true">
+      <div class="mini-friend" style="background:#e63946"><div class="eyes"><div class="eye"></div><div class="eye"></div></div><div class="glyph arabic">ا</div></div>
+      <div class="mini-friend" style="background:#f77f00"><div class="eyes"><div class="eye"></div><div class="eye"></div></div><div class="glyph arabic">ب</div></div>
+      <div class="mini-friend" style="background:#118ab2"><div class="eyes"><div class="eye"></div><div class="eye"></div></div><div class="glyph arabic">ج</div></div>
+      <div class="mini-friend" style="background:#7209b7"><div class="eyes"><div class="eye"></div><div class="eye"></div></div><div class="glyph arabic">س</div></div>
+    </div>
+    <div class="saved-note" id="savedNote"></div>
+    <label class="name-label" for="childName">What is your name?</label>
+    <input id="childName" type="text" autocomplete="off" maxlength="30" placeholder="Your name" />
+    <button class="big-btn green" id="startBtn" type="button">▶ Start Playing</button>
+    <button class="text-btn" id="restartBtn" type="button" style="display:none">Start again from Alif</button>
+  </section>
+
+  <!-- MEET THE LETTER -->
+  <section class="screen" id="screen-meet">
+    <div class="friend-wrap">
+      <div class="friend" id="friend">
+        <div class="arm left"></div><div class="arm right"></div>
+        <div class="face">
+          <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+          <div class="cheeks"><div class="cheek"></div><div class="cheek"></div></div>
+          <div class="smile"></div>
+        </div>
+        <div class="glyph arabic" id="friendGlyph">ا</div>
+      </div>
+    </div>
+    <div class="friend-name" id="friendName">Alif</div>
+    <div class="bubble" id="friendBubble"></div>
+    <div class="row-btns">
+      <button class="speak-btn" id="speakBtn" type="button" aria-label="Listen again">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      </button>
+      <button class="big-btn" id="hideBtn" type="button">Hide! Can I find you?</button>
+    </div>
+  </section>
+
+  <!-- HIDE AND SEEK -->
+  <section class="screen" id="screen-find" style="justify-content:flex-start; padding-top:10px;">
+    <div class="find-title">Find <span class="target-name" id="findName">Alif</span>!</div>
+    <div class="tiles n6" id="tiles"></div>
+    <p class="hint-line" id="hintLine"></p>
+    <button class="speak-btn" id="hintBtn" type="button" aria-label="Hear a hint" style="margin-top:10px">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    </button>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="screen-end">
+    <div class="trophy" aria-hidden="true">★</div>
+    <h1 id="endTitle">Mashallah!</h1>
+    <div class="end-stars" id="endStars"></div>
+    <p class="end-sub" id="endSub"></p>
+    <div class="star-row" id="starRow" aria-hidden="true"></div>
+    <a class="big-btn wa-btn" id="waBtn" href="#" target="_blank" rel="noopener">Send result to teacher</a>
+    <button class="text-btn" id="playAgainBtn" type="button">Play again</button>
+  </section>
+</main>
+
+<div id="burst" aria-hidden="true"></div>
+<div id="praise" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* Noorani Qaida — Takhti 1: all 30 letters.
+     [glyph, English name, Arabic name (spoken), colour, shape introduction, gentle hint, look-alikes first] */
+  var LETTERS = [
+    ["ا","Alif","أَلِف","#e63946","Look at me! I am tall and straight, just like your finger! I have no dots.","Look for the tall, straight one — like a finger!","لكطدرو"],
+    ["ب","Baa","بَاء","#f77f00","Look at my shape! I look like a little boat, and I have one dot underneath me!","Look for the little boat with one dot underneath!","تثنيفق"],
+    ["ت","Taa","تَاء","#e9a13b","I am a little boat too, but I have two dots on top, like two little stars!","Look for the boat with two dots on top!","بثينف"],
+    ["ث","Thaa","ثَاء","#06a77d","I am a little boat with three dots on top, like a tiny crown!","Look for the boat with three dots on top!","بتشين"],
+    ["ج","Jeem","جِيم","#118ab2","I have a big round tummy, with one dot hiding inside it!","Look for the big tummy with one dot inside!","حخعغن"],
+    ["ح","Haa","حَاء","#4361ee","I have a big round tummy like Jeem, but no dot at all — my tummy is empty!","Look for the big tummy with no dot!","جخعغ"],
+    ["خ","Khaa","خَاء","#7209b7","Big round tummy like Jeem, but my one dot sits on top of my head!","Look for the big tummy with one dot on top!","جحغع"],
+    ["د","Daal","دَال","#ef476f","I look like a little hill you can slide down, and I have no dot.","Look for the little hill with no dot!","ذرزو"],
+    ["ذ","Dhaal","ذَال","#d97706","I am a little hill like Daal, with one dot on top, like the sun over the hill!","Look for the little hill with one dot on top!","درز"],
+    ["ر","Raa","رَاء","#2a9d8f","I am a little slide that goes down below the line, and I have no dot.","Look for the little slide with no dot!","زدذو"],
+    ["ز","Zaa","زَاي","#9d4edd","I am a little slide like Raa, with one dot on top of me!","Look for the little slide with one dot on top!","ردذ"],
+    ["س","Seen","سِين","#0077b6","I have three little teeth in a row, and no dots. Smile like me!","Look for the three little teeth with no dots!","شصضب"],
+    ["ش","Sheen","شِين","#e85d04","I have three little teeth like Seen, with three dots dancing on top!","Look for the three teeth with three dots on top!","سثصض"],
+    ["ص","Saad","صَاد","#588157","I have a round head and a long boat tail, and no dots.","Look for the round head and long tail with no dot!","ضسشطظ"],
+    ["ض","Daad","ضَاد","#bc4749","Round head and long tail like Saad, but I have one dot on top!","Look for the round head and long tail with one dot on top!","صظط"],
+    ["ط","Twaa","طَاء","#3a86ff","I have a round loop with a tall stick standing up, and no dot.","Look for the loop with a tall stick and no dot!","ظصضال"],
+    ["ظ","Zwaa","ظَاء","#8338ec","Round loop and tall stick like Twaa, with one dot on top!","Look for the loop and tall stick with one dot on top!","طضص"],
+    ["ع","Ain","عَيْن","#fb5607","I have a tiny eye on top and a big bowl underneath, and no dots.","Look for the tiny eye and big bowl with no dot!","غجحخ"],
+    ["غ","Ghain","غَيْن","#ff006e","Tiny eye and big bowl like Ain, but I have one dot on top!","Look for the tiny eye and big bowl with one dot on top!","عخجح"],
+    ["ف","Faa","فَاء","#06d6a0","I have a small round head and a little tail, with one dot on top.","Look for the small round head with one dot on top!","قبونم"],
+    ["ق","Qaaf","قَاف","#118ab2","I have a small round head and a deep bowl, with two dots on top!","Look for the round head with two dots on top!","فنبي"],
+    ["ك","Kaaf","كَاف","#e63946","I am tall with a bend, and a tiny friend sitting inside me. I have no dots!","Look for the tall one with a tiny friend inside!","لاطم"],
+    ["ل","Laam","لَام","#f77f00","I am a tall stick with a little boat at my feet, and no dots.","Look for the tall stick with a little boat at its feet!","اكطب"],
+    ["م","Meem","مِيم","#7209b7","I have a small round head and a long tail going down. No dots!","Look for the small round head with a long tail going down!","هوفقن"],
+    ["ن","Noon","نُون","#0077b6","I am a deep bowl, like a cup, with one dot inside me!","Look for the deep bowl with one dot inside!","بتثيق"],
+    ["و","Waaw","وَاو","#e85d04","I am a little loop with a tail, like a tiny lollipop. No dots!","Look for the little loop like a lollipop!","رزم هء".replace(" ","")],
+    ["ه","Haa","هَاء","#2a9d8f","I am round like a balloon, with a loop inside me. No dots!","Look for the round balloon shape!","موءع"],
+    ["ء","Hamza","هَمْزَة","#ef476f","I am tiny, like a little hook or a baby bird. No dots!","Look for the tiny little hook!","عوه ر".replace(" ","")],
+    ["ي","Yaa","يَاء","#4361ee","I am a little boat with two dots underneath me!","Look for the little boat with two dots underneath!","بتثن"],
+    ["ے","Bari Yaa","يَاء","#9d4edd","I have a long swooping tail that goes down, down, down — and no dots!","Look for the long swooping tail with no dots!","ينبر"]
+  ];
+
+  var TILE_COLOURS = ["#ffe5ec","#fff3b0","#d8f3dc","#caf0f8","#e0c3fc","#ffd6a5","#caffbf","#ffc6ff","#fdffb6","#a0c4ff","#ffadad","#bdb2ff"];
+  var STORE_KEY = "alTanzilLetterFriends";
+
+  var childName = "";
+  var index = 0;          // current letter
+  var stars = 0;
+  var completed = 0;      // letters finished
+  var locked = false;
+
+  function $(id) { return document.getElementById(id); }
+  var screens = { welcome: $("screen-welcome"), meet: $("screen-meet"), find: $("screen-find"), end: $("screen-end") };
+
+  function show(name) {
+    for (var k in screens) screens[k].classList.toggle("active", k === name);
+    $("topbar").classList.toggle("active", name === "meet" || name === "find");
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- saved progress (on this phone only) ---------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ name: childName, index: index, stars: stars, completed: completed }));
+    } catch (e) { /* private mode etc. — game still works */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- voices ---------- */
+  var voices = [];
+  function refreshVoices() { try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+  if ("speechSynthesis" in window) {
+    refreshVoices();
+    window.speechSynthesis.onvoiceschanged = refreshVoices;
+  }
+  function pickVoice(langPrefix) {
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(langPrefix) === 0) return voices[i];
+    }
+    return null;
+  }
+  function speak(text, lang, pitch, rate) {
+    if (!("speechSynthesis" in window)) return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    var v = pickVoice(lang.slice(0, 2));
+    if (v) u.voice = v;
+    u.pitch = pitch || 1.15;
+    u.rate = rate || 0.92;
+    window.speechSynthesis.speak(u);
+  }
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+  /* each letter gets a slightly different cheerful personality */
+  function pitchFor(i) { return 1.0 + ((i * 37) % 5) * 0.11; }   /* 1.00 – 1.44 */
+  function rateFor(i)  { return 0.88 + ((i * 53) % 4) * 0.05; }  /* 0.88 – 1.03 */
+
+  /* ---------- gentle sounds ---------- */
+  var audioCtx = null;
+  function tone(freq, when, dur) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime + when);
+      g.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + when + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + when + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + when); o.stop(audioCtx.currentTime + when + dur + 0.05);
+    } catch (e) {}
+  }
+  function chime() { tone(880, 0, .35); tone(1174.66, .13, .35); tone(1567.98, .26, .5); }
+  function softBoop() { tone(392, 0, .25); tone(329.63, .14, .3); }
+
+  /* ---------- progress bar ---------- */
+  function updateProgress() {
+    $("starCount").textContent = stars;
+    $("progressFill").style.width = (completed / LETTERS.length * 100) + "%";
+    $("progressNum").textContent = Math.min(index + 1, LETTERS.length) + " / " + LETTERS.length;
+  }
+
+  /* ---------- meet the letter ---------- */
+  function meetLetter() {
+    locked = false;
+    var L = LETTERS[index];
+    var friend = $("friend");
+    friend.classList.remove("hiding");
+    friend.style.background = L[3];
+    $("friendGlyph").textContent = L[0];
+    $("friendName").textContent = L[1];
+    $("friendBubble").textContent = L[4];
+    updateProgress();
+    show("meet");
+    greet();
+  }
+  function greet() {
+    var L = LETTERS[index];
+    stopSpeaking();
+    var btn = $("speakBtn");
+    btn.classList.add("speaking");
+    speak("Assalamu alaikum, " + childName + "! I am your new friend " + L[1] + "!", "en-GB", pitchFor(index), rateFor(index));
+    speak(L[4], "en-GB", pitchFor(index), rateFor(index));
+    speak(L[2], "ar-SA", 1.1, 0.75);           /* the letter's own Arabic name */
+    speak("That is my name: " + L[1] + "!", "en-GB", pitchFor(index), rateFor(index));
+    setTimeout(function () { btn.classList.remove("speaking"); }, 4500);
+  }
+
+  /* ---------- hide and seek ---------- */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function tileCount() {
+    if (index < 10) return 6;
+    if (index < 20) return 9;
+    return 12;
+  }
+  function startSeek() {
+    var L = LETTERS[index];
+    var need = tileCount() - 1;
+    var chosen = [];
+    var lookalikes = L[6].split("");
+    for (var i = 0; i < lookalikes.length && chosen.length < need; i++) {
+      if (lookalikes[i] !== L[0] && chosen.indexOf(lookalikes[i]) === -1) chosen.push(lookalikes[i]);
+    }
+    var rest = shuffle(LETTERS.map(function (x) { return x[0]; }).filter(function (g) {
+      return g !== L[0] && chosen.indexOf(g) === -1;
+    }));
+    while (chosen.length < need && rest.length) chosen.push(rest.pop());
+
+    var tiles = shuffle(chosen.concat([L[0]]));
+    var box = $("tiles");
+    box.className = "tiles n" + tileCount();
+    box.innerHTML = "";
+    $("findName").textContent = L[1];
+    $("hintLine").textContent = "";
+    var colours = shuffle(TILE_COLOURS.slice());
+    tiles.forEach(function (glyph, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile";
+      b.textContent = glyph;
+      b.style.background = colours[i % colours.length];
+      b.setAttribute("aria-label", "letter " + glyph);
+      b.addEventListener("click", function () { tapTile(b, glyph); });
+      box.appendChild(b);
+    });
+    updateProgress();
+    show("find");
+  }
+
+  function tapTile(btn, glyph) {
+    if (locked || btn.classList.contains("wrong")) return;
+    var L = LETTERS[index];
+    if (glyph === L[0]) {
+      locked = true;
+      btn.classList.add("correct");
+      stars += 1;
+      completed += 1;
+      updateProgress();
+      chime();
+      starBurst(btn);
+      showPraise("Mashallah, " + childName + "!");
+      stopSpeaking();
+      speak("Mashallah, " + childName + "! You found me! I am " + L[1] + "!", "en-GB", pitchFor(index), rateFor(index));
+      speak(L[2], "ar-SA", 1.1, 0.75);
+      index += 1;
+      save();
+      setTimeout(function () {
+        $("praise").classList.remove("show");
+        if (index >= LETTERS.length) endGame(); else meetLetter();
+      }, 2400);
+    } else {
+      btn.classList.add("wrong");
+      softBoop();
+      $("hintLine").textContent = L[5];
+      stopSpeaking();
+      speak("Good try, " + childName + "! " + L[5], "en-GB", pitchFor(index), rateFor(index));
+    }
+  }
+
+  function starBurst(fromEl) {
+    var burst = $("burst");
+    var r = fromEl.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement("span");
+      s.className = "burst-star";
+      s.textContent = "★";
+      var angle = Math.random() * Math.PI * 2;
+      var dist = 90 + Math.random() * 220;
+      s.style.left = cx + "px";
+      s.style.top = cy + "px";
+      s.style.fontSize = (18 + Math.random() * 30) + "px";
+      s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      s.style.setProperty("--dy", (Math.sin(angle) * dist - 70) + "px");
+      burst.appendChild(s);
+      (function (el) { setTimeout(function () { el.remove(); }, 1600); })(s);
+    }
+  }
+  function showPraise(text) {
+    var p = $("praise");
+    p.textContent = text;
+    p.classList.remove("show");
+    void p.offsetWidth;
+    p.classList.add("show");
+  }
+
+  /* ---------- end ---------- */
+  function endGame() {
+    show("end");
+    $("endTitle").textContent = "Mashallah, " + childName + "!";
+    $("endStars").innerHTML = "<span style='color:#ffb703'>★</span> " + stars + " stars";
+    $("endSub").textContent = "You met all " + completed + " letter friends!";
+    var row = "";
+    for (var i = 0; i < LETTERS.length; i++) row += i < stars ? "★" : "<span class='dim'>★</span>";
+    $("starRow").innerHTML = row;
+    var msg = "Assalamu alaikum! I am " + childName + ". I finished Al Tanzil International — Letter Friends. " +
+              "Letters completed: " + completed + "/" + LETTERS.length + ". Stars: " + stars + " ⭐";
+    $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+    stopSpeaking();
+    speak("Mashallah, " + childName + "! You met all thirty letter friends! You have " + stars + " stars!", "en-GB", 1.2, 0.92);
+    chime(); setTimeout(chime, 450);
+    /* a fresh start next time, keeping the name */
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ name: childName, index: 0, stars: 0, completed: 0 })); } catch (e) {}
+  }
+
+  /* ---------- buttons ---------- */
+  function begin(fromSaved) {
+    var typed = $("childName").value.trim();
+    childName = typed || childName || "Friend";
+    if (!fromSaved) { index = 0; stars = 0; completed = 0; }
+    save();
+    meetLetter();
+  }
+  $("startBtn").addEventListener("click", function () { begin(resumeAvailable); });
+  $("childName").addEventListener("keydown", function (e) { if (e.key === "Enter") begin(resumeAvailable); });
+  $("restartBtn").addEventListener("click", function () {
+    resumeAvailable = false;
+    $("savedNote").style.display = "none";
+    $("restartBtn").style.display = "none";
+    $("startBtn").textContent = "▶ Start Playing";
+    begin(false);
+  });
+  $("speakBtn").addEventListener("click", greet);
+  $("hideBtn").addEventListener("click", function () {
+    if (locked) return;
+    locked = true;
+    var L = LETTERS[index];
+    $("friend").classList.add("hiding");
+    stopSpeaking();
+    speak("Now I am going to hide! Can you find me, " + childName + "?", "en-GB", pitchFor(index), rateFor(index));
+    setTimeout(function () { locked = false; startSeek(); }, 950);
+  });
+  $("hintBtn").addEventListener("click", function () {
+    var L = LETTERS[index];
+    $("hintLine").textContent = L[5];
+    stopSpeaking();
+    speak("Find " + L[1] + "! " + L[5], "en-GB", pitchFor(index), rateFor(index));
+    speak(L[2], "ar-SA", 1.1, 0.75);
+  });
+  $("playAgainBtn").addEventListener("click", function () {
+    index = 0; stars = 0; completed = 0; save(); meetLetter();
+  });
+
+  /* ---------- welcome / resume ---------- */
+  var resumeAvailable = false;
+  var saved = load();
+  if (saved && saved.name) {
+    childName = saved.name;
+    $("childName").value = saved.name;
+    if (saved.index > 0 && saved.index < LETTERS.length) {
+      index = saved.index; stars = saved.stars || 0; completed = saved.completed || 0;
+      resumeAvailable = true;
+      var note = $("savedNote");
+      note.textContent = "Welcome back, " + saved.name + "! ★ " + stars + " stars so far";
+      note.style.display = "block";
+      $("startBtn").textContent = "▶ Keep Playing";
+      $("restartBtn").style.display = "inline-block";
+    }
+  }
+})();
+</script>
+</body>
+</html>
